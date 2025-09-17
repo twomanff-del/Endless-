@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maruf Mini App</title>
+<style>
+body{font-family:"Segoe UI",sans-serif;margin:0;background:linear-gradient(135deg,#e3f2fd,#ffffff);text-align:center;transition:background 0.5s;}
+.header{background:linear-gradient(135deg,#1565c0,#1976d2);color:white;padding:25px;box-shadow:0 3px 10px rgba(0,0,0,0.3);position:relative;border-bottom:2px solid #42a5f5;}
+.header h2{margin:0;font-size:24px;}
+.header p{margin:5px 0 0;font-size:14px;}
+#username{font-weight:bold;cursor:pointer;transition:all 0.3s ease;}
+#username:hover{color:#ffeb3b;transform:scale(1.1);}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:20px;}
+button{background:linear-gradient(135deg,#42a5f5,#1e88e5);color:white;border:none;border-radius:15px;padding:18px;font-size:15px;cursor:pointer;transition:all 0.3s ease;box-shadow:0 6px 10px rgba(0,0,0,0.2);position:relative;overflow:hidden;}
+button:hover{transform:translateY(-5px) scale(1.05);box-shadow:0 10px 20px rgba(0,0,0,0.3);}
+.back-btn{position:absolute;top:15px;left:15px;background:#1565c0;color:white;border:none;font-size:18px;padding:10px 14px;border-radius:50%;cursor:pointer;box-shadow:0 3px 6px rgba(0,0,0,0.15);transition:all 0.2s ease;}
+.back-btn:hover{background:#0d47a1;transform:scale(1.1);}
+.hidden{display:none;}
+.progress-container{width:80%;background:#ddd;border-radius:20px;margin:20px auto;}
+.progress-bar{width:0%;height:20px;background:linear-gradient(90deg,#42a5f5,#1e88e5);border-radius:20px;transition:width 0.5s;}
+</style>
+</head>
+<body>
+
+<audio id="clickSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
+<audio id="coinSound" src="https://www.soundjay.com/misc/sounds/coin-drop-3.mp3"></audio>
+
+<div class="header">
+<h2>Maruf Mini App</h2>
+<p>Welcome, <span id="username" onclick="showUserInfo()">MARUF</span> <br> Balance: <span id="balance">550</span></p>
+</div>
+
+<!-- Home Screen -->
+<div id="homeScreen" class="grid">
+<button onclick="playClick(); openTask()">Start Task</button>
+<button onclick="playClick(); showProfile()">Profile</button>
+<button onclick="playClick(); openTopUsers()">Top Users</button>
+<button onclick="playClick(); openWithdraw()">Withdraw</button>
+<button onclick="playClick(); openHistory()">History</button>
+<button onclick="playClick(); showChannel()">Channel</button>
+</div>
+
+<!-- Task Screen -->
+<div id="taskScreen" class="hidden">
+<button class="back-btn" onclick="playClick(); goBack('taskScreen')">←</button>
+<h3>Complete Your Task</h3>
+<p>Progress: <span id="taskProgress">0/10</span></p>
+<div class="progress-container"><div id="progressBar" class="progress-bar"></div></div>
+<button id="nextBtn" onclick="playClick(); nextTask()">Next</button>
+<button id="claimBtn" class="hidden" onclick="playClick(); claimReward()">Claim</button>
+</div>
+
+<!-- Withdraw Screen -->
+<div id="withdrawScreen" class="hidden">
+<button class="back-btn" onclick="playClick(); goBack('withdrawScreen')">←</button>
+<h3>Withdraw Your Balance</h3>
+<div>
+<label><input type="radio" name="method" value="Bkash" checked> Bkash</label>
+<label><input type="radio" name="method" value="Nagad"> Nagad</label>
+<label><input type="radio" name="method" value="Recharge"> Recharge</label>
+</div>
+<input type="text" id="number" placeholder="Enter Number">
+<button onclick="playClick(); submitWithdraw()">Submit</button>
+</div>
+
+<!-- Top Users Screen -->
+<div id="topUsersScreen" class="hidden">
+<button class="back-btn" onclick="playClick(); goBack('topUsersScreen')">←</button>
+<h3>Top Users</h3>
+<ul id="topUsersList"></ul>
+</div>
+
+<!-- History Screen -->
+<div id="historyScreen" class="hidden">
+<button class="back-btn" onclick="playClick(); goBack('historyScreen')">←</button>
+<h3>Withdraw History</h3>
+<ul id="historyList"></ul>
+</div>
+
+<!-- Monetag SDK -->
+<script src='//libtl.com/sdk.js' data-zone='9809474' data-sdk='show_9809474'></script>
+
+<script type="module">
+// Firebase import
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-app.js";
+import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC73nQfJ_gI8B1MVP6T8YYk_u4LQwC-Qik",
+  authDomain: "endless-d72f2.firebaseapp.com",
+  databaseURL: "https://endless-d72f2-default-rtdb.firebaseio.com",
+  projectId: "endless-d72f2",
+  storageBucket: "endless-d72f2.firebasestorage.app",
+  messagingSenderId: "656268362237",
+  appId: "1:656268362237:web:dc05a460a088a0dc351994"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// Local user data
+let loggedInUser={name:"MARUF",id:"U123456",balance:550};
+let taskCount=0;
+const TASK_MAX=10;
+const COIN_PER_AD=50;
+const withdrawHistory=[];
+
+// ✅ Sound
+function playClick(){document.getElementById("clickSound").play();}
+function playCoin(){document.getElementById("coinSound").play();}
+window.playClick=playClick; window.playCoin=playCoin;
+
+// ✅ User Info
+function showUserInfo(){alert(`User: ${loggedInUser.name}\nID: ${loggedInUser.id}`);}
+function showProfile(){alert("Profile system coming soon!");}
+function showChannel(){alert("Channel system coming soon!");}
+window.showUserInfo=showUserInfo; window.showProfile=showProfile; window.showChannel=showChannel;
+
+// ✅ Balance Update
+function updateBalance(amount){
+  loggedInUser.balance+=amount;
+  document.getElementById("balance").textContent=loggedInUser.balance;
+  playCoin();
+}
+window.updateBalance=updateBalance;
+
+// ✅ Navigation
+function openTask(){document.getElementById("homeScreen").classList.add("hidden");document.getElementById("taskScreen").classList.remove("hidden");}
+function openWithdraw(){document.getElementById("homeScreen").classList.add("hidden");document.getElementById("withdrawScreen").classList.remove("hidden");}
+function openTopUsers(){document.getElementById("homeScreen").classList.add("hidden");document.getElementById("topUsersScreen").classList.remove("hidden");document.getElementById("topUsersList").innerHTML="<li>Alice - 1200</li><li>Bob - 1100</li><li>Charlie - 1000</li>";}
+function openHistory(){document.getElementById("homeScreen").classList.add("hidden");document.getElementById("historyScreen").classList.remove("hidden");renderHistory();}
+function goBack(screen){document.getElementById(screen).classList.add("hidden");document.getElementById("homeScreen").classList.remove("hidden");}
+window.openTask=openTask; window.openWithdraw=openWithdraw; window.openTopUsers=openTopUsers; window.openHistory=openHistory; window.goBack=goBack;
+
+// ✅ Task System
+function nextTask(){
+  if(typeof show_9809474==="function"){show_9809474();}
+  taskCount++;
+  updateBalance(COIN_PER_AD);
+  document.getElementById("taskProgress").textContent=`${taskCount}/${TASK_MAX}`;
+  document.getElementById("progressBar").style.width=(taskCount/TASK_MAX*100)+"%";
+  if(taskCount>=TASK_MAX){document.getElementById("nextBtn").classList.add("hidden");document.getElementById("claimBtn").classList.remove("hidden");}
+}
+function claimReward(){
+  if(typeof show_9809474==="function"){show_9809474();}
+  alert("Ad-এ ক্লিক করুন এবং 20 সেকেন্ড অপেক্ষা করুন।");
+  setTimeout(()=>{
+    alert("Task Complete!");
+    taskCount=0;
+    document.getElementById("taskProgress").textContent=`${taskCount}/${TASK_MAX}`;
+    document.getElementById("progressBar").style.width="0%";
+    document.getElementById("nextBtn").classList.remove("hidden");
+    document.getElementById("claimBtn").classList.add("hidden");
+  },2000);
+}
+window.nextTask=nextTask; window.claimReward=claimReward;
+
+// ✅ Withdraw
+function submitWithdraw(){
+  const method=document.querySelector('input[name="method"]:checked').value;
+  const number=document.getElementById("number").value.trim();
+  if(number==="" || loggedInUser.balance<10000){alert("Minimum withdraw 10000 coin এবং নাম্বার লিখতে হবে!");return;}
+  loggedInUser.balance-=10000;
+  withdrawHistory.push({method,number,amount:10000,date:new Date().toLocaleString()});
+  document.getElementById("balance").textContent=loggedInUser.balance;
+  alert(`${method} এ ${number} নাম্বারে 10000 coin withdraw হয়েছে।`);
+  document.getElementById("number").value="";
+  goBack('withdrawScreen');
+}
+window.submitWithdraw=submitWithdraw;
+
+// ✅ History
+function renderHistory(){
+  const list=document.getElementById("historyList"); list.innerHTML="";
+  withdrawHistory.forEach(w=>{let li=document.createElement("li");li.textContent=`${w.amount} via ${w.method} (${w.number}) on ${w.date}`;list.appendChild(li);});
+}
+window.renderHistory=renderHistory;
+</script>
+</body>
+</html>
